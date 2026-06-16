@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Income Variance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #0d0f12;
+    --bg2:       #13161b;
+    --bg3:       #1a1e25;
+    --border:    rgba(255,255,255,0.07);
+    --border2:   rgba(255,255,255,0.12);
+    --text:      #e8eaf0;
+    --muted:     #6b7280;
+    --accent:    #4f8ef7;
+    --accent2:   #34c98a;
+    --warn:      #f97316;
+    --danger:    #ef4444;
+    --success:   #22c55e;
+    --mono:      'Poppins', sans-serif;
+    --sans:      'Poppins', sans-serif;
+    --radius:    10px;
+    --radius-lg: 16px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-mark {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 600; color: #fff; letter-spacing: -0.5px;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .header-controls {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+
+  /* ── Form elements ── */
+  select, input[type=number] {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 7px 12px;
+    outline: none;
+    transition: border-color .15s;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+  select:focus, input[type=number]:focus { border-color: var(--accent); }
+  input[type=number] {
+    width: 100%; text-align: right;
+    cursor: text;
+    padding: 6px 8px;
+    font-family: var(--mono);
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { opacity: 0; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 7px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: var(--sans);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #3d7de8; border-color: #3d7de8; color: #fff; }
+  .btn-success {
+    background: var(--accent2);
+    border-color: var(--accent2);
+    color: #0d1a11;
+  }
+  .btn-success:hover { background: #2bb87a; border-color: #2bb87a; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .tab {
+    padding: 9px 18px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    border: none; background: none;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all .15s;
+    font-family: var(--sans);
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* ── Metric cards ── */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .metric-value {
+    font-size: 26px;
+    font-weight: 600;
+    font-family: var(--mono);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+    font-family: var(--mono);
+  }
+  .metric-value.up   { color: var(--success); }
+  .metric-value.down { color: var(--danger);  }
+
+  /* ── Two-col grid ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media(max-width:720px){ .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    font-size: 10px; font-weight: 600; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--muted);
+    text-align: left; padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tfoot td {
+    font-weight: 600; font-family: var(--mono);
+    border-top: 1px solid var(--border2);
+    border-bottom: none;
+  }
+  .num { font-family: var(--mono); text-align: right; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 9px; border-radius: 99px;
+    font-size: 11px; font-weight: 600; font-family: var(--mono);
+  }
+  .badge.up   { background: rgba(34,197,94,.12);  color: #4ade80; }
+  .badge.down { background: rgba(239,68,68,.12);  color: #f87171; }
+  .badge.neu  { background: rgba(107,114,128,.15); color: var(--muted); }
+
+  /* ── Chart legend ── */
+  .legend {
+    display: flex; gap: 20px; margin-bottom: 14px;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend span {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .legend-dot {
+    width: 10px; height: 3px; border-radius: 2px; display: inline-block;
+  }
+
+  /* ── Section spacer ── */
+  .gap { margin-bottom: 20px; }
+
+  /* ── Empty state ── */
+  .empty-note {
+    padding: 18px 10px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); font-size: 13px;
+    padding: 10px 20px; border-radius: 99px;
+    opacity: 0; transition: all .25s; z-index: 999;
+    white-space: nowrap; pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-mark">IV</div>
+      <div>
+        <div class="logo-text">Income Variance</div>
+        <div class="logo-sub">Monthly payment tracker · 3 business arms</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <select id="monthSel" onchange="refresh()">
+        <option value="0">January</option><option value="1">February</option>
+        <option value="2">March</option><option value="3">April</option>
+        <option value="4">May</option><option value="5">June</option>
+        <option value="6">July</option><option value="7">August</option>
+        <option value="8">September</option><option value="9">October</option>
+        <option value="10">November</option><option value="11">December</option>
+      </select>
+      <select id="yearSel" onchange="refresh()">
+        <option>2024</option><option>2025</option><option selected>2026</option><option>2027</option>
+      </select>
+      <button class="btn btn-success" onclick="exportXLSX()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export to Excel
+      </button>
+    </div>
+  </header>
+
+  <!-- Arm tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchArm(0,this)">Arm 1</button>
+    <button class="tab" onclick="switchArm(1,this)">Arm 2</button>
+    <button class="tab" onclick="switchArm(2,this)">Arm 3</button>
+    <button class="tab" onclick="switchArm(-1,this)">All Arms</button>
+  </div>
+
+  <!-- Metric cards -->
+  <div class="metrics" id="summaryCards"></div>
+
+  <!-- Entry + Variance -->
+  <div class="two-col gap">
+
+    <div class="card">
+      <div class="card-title">Weekly income entry</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th style="text-align:right">Expected (₦)</th>
+            <th style="text-align:right">Actual (₦)</th>
+          </tr>
+        </thead>
+        <tbody id="entryTable"></tbody>
+      </table>
+      <div style="display:flex;justify-content:flex-end;margin-top:14px">
+        <button class="btn btn-primary" onclick="saveEntry()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Save entries
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Variance analysis</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th style="text-align:right">Expected</th>
+            <th style="text-align:right">Actual</th>
+            <th style="text-align:right">Variance</th>
+            <th style="text-align:right">%</th>
+          </tr>
+        </thead>
+        <tbody id="varTable"></tbody>
+        <tfoot id="varFoot"></tfoot>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Trend chart -->
+  <div class="card gap">
+    <div class="card-title">Weekly trend</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#4f8ef7"></span>Expected</span>
+      <span><span class="legend-dot" style="background:#34c98a;opacity:.7"></span>Actual</span>
+    </div>
+    <div style="position:relative;height:220px;width:100%">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Summary chart -->
+  <div class="card">
+    <div class="card-title">Monthly summary — all arms</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#4f8ef7;height:10px;border-radius:2px"></span>Expected</span>
+      <span><span class="legend-dot" style="background:#34c98a;height:10px;border-radius:2px;opacity:.8"></span>Actual</span>
+    </div>
+    <div style="position:relative;height:220px;width:100%">
+      <canvas id="summaryChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const ARMS  = ['Arm 1','Arm 2','Arm 3'];
+const WEEKS = ['Week 1','Week 2','Week 3','Week 4'];
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+// In-memory store keyed by "year_month_arm"
+const store = {};
+let currentArm = 0;
+let trendInst = null, summaryInst = null;
+
+function storeKey(y,m,a){ return `${y}_${m}_${a}`; }
+function getData(a,m,y){
+  const k=storeKey(y,m,a);
+  if(!store[k]) store[k]={expected:[0,0,0,0],actual:[0,0,0,0]};
+  return store[k];
+}
+function getMonthYear(){
+  return {
+    month: parseInt(document.getElementById('monthSel').value),
+    year:  parseInt(document.getElementById('yearSel').value)
+  };
+}
+
+function fmt(n){
+  return Number(n||0).toLocaleString('en-NG',{minimumFractionDigits:0,maximumFractionDigits:0});
+}
+function fmtShort(n){
+  n=Number(n||0);
+  if(Math.abs(n)>=1000000) return (n/1000000).toFixed(1)+'M';
+  if(Math.abs(n)>=1000)    return (n/1000).toFixed(0)+'K';
+  return Math.round(n).toString();
+}
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+function saveEntry(){
+  if(currentArm<0){ toast('Select a specific arm to enter data.'); return; }
+  const {month,year}=getMonthYear();
+  const rows=document.querySelectorAll('#entryTable tr');
+  const exp=[],act=[];
+  rows.forEach(r=>{
+    const ins=r.querySelectorAll('input');
+    exp.push(parseFloat(ins[0].value)||0);
+    act.push(parseFloat(ins[1].value)||0);
+  });
+  store[storeKey(year,month,currentArm)]={expected:exp,actual:act};
+  refresh(); toast('Entries saved ✓');
+}
+
+function switchArm(i,el){
+  currentArm=i;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  refresh();
+}
+
+function refresh(){
+  const {month,year}=getMonthYear();
+  renderEntry(month,year);
+  renderVariance(month,year);
+  renderMetrics(month,year);
+  renderTrend(month,year);
+  renderSummary(month,year);
+}
+
+function renderEntry(month,year){
+  const tbody=document.getElementById('entryTable');
+  if(currentArm<0){
+    tbody.innerHTML=`<tr><td colspan="3" class="empty-note">Select a specific arm to enter data.</td></tr>`;
+    return;
+  }
+  const d=getData(currentArm,month,year);
+  tbody.innerHTML=WEEKS.map((w,i)=>`
+    <tr>
+      <td>${w}</td>
+      <td><input type="number" min="0" step="1000" value="${d.expected[i]||''}" placeholder="0"/></td>
+      <td><input type="number" min="0" step="1000" value="${d.actual[i]||''}" placeholder="0"/></td>
+    </tr>`).join('');
+}
+
+function renderVariance(month,year){
+  const arms=currentArm<0?[0,1,2]:[currentArm];
+  let allExp=[0,0,0,0], allAct=[0,0,0,0];
+  arms.forEach(a=>{
+    const d=getData(a,month,year);
+    d.expected.forEach((v,i)=>allExp[i]+=v);
+    d.actual.forEach((v,i)=>allAct[i]+=v);
+  });
+  let totE=0,totA=0;
+  document.getElementById('varTable').innerHTML=WEEKS.map((w,i)=>{
+    const e=allExp[i],a=allAct[i],diff=a-e;
+    const pct=e?((diff/e)*100).toFixed(1):null;
+    totE+=e; totA+=a;
+    const cls=diff>0?'up':diff<0?'down':'neu';
+    const sign=diff>=0?'+':'';
+    return `<tr>
+      <td>${w}</td>
+      <td class="num">₦${fmt(e)}</td>
+      <td class="num">₦${fmt(a)}</td>
+      <td class="num"><span class="badge ${cls}">${sign}₦${fmt(Math.abs(diff))}</span></td>
+      <td class="num" style="color:${diff>0?'#4ade80':diff<0?'#f87171':'var(--muted)'}">${pct!==null?pct+'%':'—'}</td>
+    </tr>`;
+  }).join('');
+  const totDiff=totA-totE;
+  const totPct=totE?((totDiff/totE)*100).toFixed(1):null;
+  const cls=totDiff>0?'up':totDiff<0?'down':'neu';
+  const sign=totDiff>=0?'+':'';
+  document.getElementById('varFoot').innerHTML=`<tr>
+    <td>Total</td>
+    <td class="num">₦${fmt(totE)}</td>
+    <td class="num">₦${fmt(totA)}</td>
+    <td class="num"><span class="badge ${cls}">${sign}₦${fmt(Math.abs(totDiff))}</span></td>
+    <td class="num">${totPct!==null?totPct+'%':'—'}</td>
+  </tr>`;
+}
+
+function renderMetrics(month,year){
+  const arms=currentArm<0?[0,1,2]:[currentArm];
+  let totE=0,totA=0;
+  arms.forEach(a=>{
+    const d=getData(a,month,year);
+    totE+=d.expected.reduce((s,v)=>s+v,0);
+    totA+=d.actual.reduce((s,v)=>s+v,0);
+  });
+  const diff=totA-totE;
+  const pct=totE?((diff/totE)*100).toFixed(1):0;
+  const rate=totE?Math.round((totA/totE)*100):0;
+  const vClass=diff>0?'up':diff<0?'down':'';
+  const sign=diff>=0?'+':'';
+  document.getElementById('summaryCards').innerHTML=`
+    <div class="metric">
+      <div class="metric-label">Total expected</div>
+      <div class="metric-value">₦${fmtShort(totE)}</div>
+      <div class="metric-sub">this month</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Total actual</div>
+      <div class="metric-value">₦${fmtShort(totA)}</div>
+      <div class="metric-sub">received</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Net variance</div>
+      <div class="metric-value ${vClass}">${sign}₦${fmtShort(Math.abs(diff))}</div>
+      <div class="metric-sub" style="color:${diff>0?'#4ade80':diff<0?'#f87171':'var(--muted)'}">${sign}${pct}%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Collection rate</div>
+      <div class="metric-value" style="color:${rate>=100?'#4ade80':rate>=80?'#facc15':'#f87171'}">${rate}%</div>
+      <div class="metric-sub">of target</div>
+    </div>
+  `;
+}
+
+function getAggData(month,year){
+  const arms=currentArm<0?[0,1,2]:[currentArm];
+  let exp=[0,0,0,0],act=[0,0,0,0];
+  arms.forEach(a=>{
+    const d=getData(a,month,year);
+    d.expected.forEach((v,i)=>exp[i]+=v);
+    d.actual.forEach((v,i)=>act[i]+=v);
+  });
+  return {exp,act};
+}
+
+function renderTrend(month,year){
+  const {exp,act}=getAggData(month,year);
+  if(trendInst){trendInst.destroy();trendInst=null;}
+  trendInst=new Chart(document.getElementById('trendChart'),{
+    type:'line',
+    data:{
+      labels:WEEKS,
+      datasets:[
+        {
+          label:'Expected', data:exp,
+          borderColor:'#4f8ef7', backgroundColor:'rgba(79,142,247,.08)',
+          borderWidth:2, pointRadius:5, pointBackgroundColor:'#4f8ef7',
+          tension:.35, fill:true, pointStyle:'circle'
+        },
+        {
+          label:'Actual', data:act,
+          borderColor:'#34c98a', backgroundColor:'rgba(52,201,138,.06)',
+          borderWidth:2, pointRadius:5, pointBackgroundColor:'#34c98a',
+          tension:.35, fill:true, borderDash:[5,4], pointStyle:'rect'
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1a1e25',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          titleColor:'#9ca3af',
+          bodyColor:'#e8eaf0',
+          padding:10,
+          callbacks:{label:c=>`  ${c.dataset.label}: ₦${fmt(c.raw)}`}
+        }
+      },
+      scales:{
+        y:{
+          ticks:{color:'#6b7280',callback:v=>'₦'+fmtShort(v),font:{size:11}},
+          grid:{color:'rgba(255,255,255,.04)'},
+          border:{display:false}
+        },
+        x:{
+          ticks:{color:'#6b7280',font:{size:11},autoSkip:false},
+          grid:{display:false},
+          border:{display:false}
+        }
+      }
+    }
+  });
+}
+
+function renderSummary(month,year){
+  const totals=ARMS.map((_,a)=>{
+    const d=getData(a,month,year);
+    return{
+      exp:d.expected.reduce((s,v)=>s+v,0),
+      act:d.actual.reduce((s,v)=>s+v,0)
+    };
+  });
+  if(summaryInst){summaryInst.destroy();summaryInst=null;}
+  summaryInst=new Chart(document.getElementById('summaryChart'),{
+    type:'bar',
+    data:{
+      labels:ARMS,
+      datasets:[
+        {label:'Expected',data:totals.map(t=>t.exp),backgroundColor:'rgba(79,142,247,.7)',borderColor:'#4f8ef7',borderWidth:1,borderRadius:5},
+        {label:'Actual',  data:totals.map(t=>t.act),backgroundColor:'rgba(52,201,138,.65)',borderColor:'#34c98a',borderWidth:1,borderRadius:5}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1a1e25',
+          borderColor:'rgba(255,255,255,.1)',
+          borderWidth:1,
+          titleColor:'#9ca3af',
+          bodyColor:'#e8eaf0',
+          padding:10,
+          callbacks:{label:c=>`  ${c.dataset.label}: ₦${fmt(c.raw)}`}
+        }
+      },
+      scales:{
+        y:{
+          ticks:{color:'#6b7280',callback:v=>'₦'+fmtShort(v),font:{size:11}},
+          grid:{color:'rgba(255,255,255,.04)'},
+          border:{display:false}
+        },
+        x:{
+          ticks:{color:'#6b7280',font:{size:11}},
+          grid:{display:false},
+          border:{display:false}
+        }
+      }
+    }
+  });
+}
+
+// ── Export ──
+// Captures live canvas charts as PNG images and embeds them into Excel alongside data tables
+function exportXLSX(){
+  const {month,year}=getMonthYear();
+  const monthName=MONTHS[month];
+
+  // Grab chart images BEFORE loading the xlsx lib (canvases are live now)
+  const trendImg  = document.getElementById('trendChart').toDataURL('image/png');
+  const summaryImg= document.getElementById('summaryChart').toDataURL('image/png');
+
+  function loadScript(src){
+    return new Promise((res,rej)=>{
+      if(document.querySelector(`script[src="${src}"]`)){res();return;}
+      const s=document.createElement('script');
+      s.src=src; s.onload=res; s.onerror=rej;
+      document.head.appendChild(s);
+    });
+  }
+
+  Promise.all([
+    loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'),
+    loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js')
+  ]).then(async ()=>{
+    const ExcelJS = window.ExcelJS;
+    if(!ExcelJS){toast('Export failed — try again.'); return;}
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Income Variance Dashboard';
+    wb.created = new Date();
+
+    // ── Colour palette ──
+    const C = {
+      headerBg : '1F3864',
+      headerFg : 'FFFFFF',
+      totalBg  : 'DCE6F1',
+      titleFg  : '1F3864',
+      aboveBg  : 'E2EFDA',
+      belowBg  : 'FCE4D6',
+      onBg     : 'EDEDED',
+      arm1     : 'D9E1F2',
+      arm2     : 'E2EFDA',
+      arm3     : 'FCE4D6',
+    };
+
+    function hdrStyle(bold=true){
+      return {
+        font:{bold,color:{argb:'FF'+C.headerFg},size:10},
+        fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF'+C.headerBg}},
+        alignment:{horizontal:'center',vertical:'middle',wrapText:true},
+        border:{
+          top:{style:'thin',color:{argb:'FFAAAAAA'}},
+          bottom:{style:'medium',color:{argb:'FFCCCCCC'}},
+          left:{style:'thin',color:{argb:'FFDDDDDD'}},
+          right:{style:'thin',color:{argb:'FFDDDDDD'}}
+        }
+      };
+    }
+    function totalStyle(){
+      return {
+        font:{bold:true,size:10},
+        fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF'+C.totalBg}},
+        border:{top:{style:'medium',color:{argb:'FF888888'}},bottom:{style:'thin',color:{argb:'FFAAAAAA'}}}
+      };
+    }
+    function dataStyle(bgArgb){
+      return {
+        font:{size:10},
+        fill:bgArgb?{type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bgArgb}}:undefined,
+        border:{bottom:{style:'thin',color:{argb:'FFEEEEEE'}}}
+      };
+    }
+    function titleStyle(){
+      return {font:{bold:true,size:13,color:{argb:'FF'+C.titleFg}},alignment:{horizontal:'left'}};
+    }
+
+    function applyRow(row, style, numCols){
+      for(let c=1;c<=numCols;c++){
+        const cell=row.getCell(c);
+        if(style.font)      cell.font=style.font;
+        if(style.fill)      cell.fill=style.fill;
+        if(style.alignment) cell.alignment=style.alignment;
+        if(style.border)    cell.border=style.border;
+      }
+    }
+
+    function statusBg(status){
+      if(status==='Above Target'||status==='Surplus'||status==='On/Above Target') return C.aboveBg;
+      if(status==='Below Target'||status==='Deficit') return C.belowBg;
+      return C.onBg;
+    }
+
+    function addImage(ws, wb, base64DataUrl, colStart, rowStart, colEnd, rowEnd){
+      const b64 = base64DataUrl.replace(/^data:image\/png;base64,/,'');
+      const imgId = wb.addImage({base64: b64, extension:'png'});
+      ws.addImage(imgId, {
+        tl:{col:colStart-1, row:rowStart-1},
+        br:{col:colEnd,     row:rowEnd},
+        editAs:'oneCell'
+      });
+    }
+
+    // ════════════════════════════════════════════
+    // SHEETS 1-3: Per Arm variance analysis
+    // ════════════════════════════════════════════
+    ARMS.forEach((armName,a)=>{
+      const d=getData(a,month,year);
+      const ws=wb.addWorksheet(armName,{views:[{showGridLines:false}]});
+      ws.properties.defaultRowHeight=18;
+      ws.columns=[
+        {key:'week', width:13},
+        {key:'exp',  width:20},
+        {key:'act',  width:20},
+        {key:'var',  width:20},
+        {key:'pct',  width:14},
+        {key:'stat', width:17}
+      ];
+
+      // Title
+      ws.mergeCells('A1:F1');
+      const titleCell=ws.getCell('A1');
+      titleCell.value=`${armName}  —  Variance Analysis  |  ${monthName} ${year}`;
+      titleCell.style=titleStyle();
+      ws.getRow(1).height=22;
+      ws.addRow([]);
+
+      // Header
+      const hdr=ws.addRow(['Week','Expected (₦)','Actual (₦)','Variance (₦)','Variance %','Status']);
+      applyRow(hdr, hdrStyle(), 6);
+      ws.getRow(hdr.number).height=20;
+
+      let totE=0,totA=0;
+      WEEKS.forEach((w,i)=>{
+        const e=d.expected[i]||0,ac=d.actual[i]||0,diff=ac-e;
+        const pct=e?diff/e:0;
+        const status=diff>0?'Above Target':diff<0?'Below Target':'On Target';
+        const bg=statusBg(status);
+        const row=ws.addRow([w,e,ac,diff,pct,status]);
+        row.getCell(1).font={size:10};
+        row.getCell(2).numFmt='#,##0'; row.getCell(2).alignment={horizontal:'right'};
+        row.getCell(3).numFmt='#,##0'; row.getCell(3).alignment={horizontal:'right'};
+        row.getCell(4).numFmt='#,##0'; row.getCell(4).alignment={horizontal:'right'};
+        row.getCell(5).numFmt='0.0%';  row.getCell(5).alignment={horizontal:'right'};
+        row.getCell(6).alignment={horizontal:'center'};
+        // row bg for status col only
+        row.getCell(6).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};
+        row.eachCell(cell=>{ if(!cell.border) cell.border={bottom:{style:'thin',color:{argb:'FFEEEEEE'}}}; });
+        totE+=e; totA+=ac;
+      });
+
+      // Total row
+      const totDiff=totA-totE;
+      const totPct=totE?totDiff/totE:0;
+      const totRow=ws.addRow(['TOTAL',totE,totA,totDiff,totPct,totDiff>=0?'Surplus':'Deficit']);
+      applyRow(totRow, totalStyle(), 6);
+      totRow.getCell(2).numFmt='#,##0'; totRow.getCell(2).alignment={horizontal:'right'};
+      totRow.getCell(3).numFmt='#,##0'; totRow.getCell(3).alignment={horizontal:'right'};
+      totRow.getCell(4).numFmt='#,##0'; totRow.getCell(4).alignment={horizontal:'right'};
+      totRow.getCell(5).numFmt='0.0%';  totRow.getCell(5).alignment={horizontal:'right'};
+      totRow.getCell(6).alignment={horizontal:'center'};
+      const statBg=statusBg(totDiff>=0?'Surplus':'Deficit');
+      totRow.getCell(6).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+statBg}};
+      ws.getRow(totRow.number).height=20;
+    });
+
+    // ════════════════════════════════════════════
+    // SHEET 4: Weekly Trend  (data table + line chart image)
+    // ════════════════════════════════════════════
+    const wsTrend=wb.addWorksheet('Weekly Trend',{views:[{showGridLines:false}]});
+    wsTrend.properties.defaultRowHeight=18;
+    wsTrend.columns=[
+      {key:'week',  width:12},
+      {key:'a1e',   width:16},{key:'a1a',width:14},
+      {key:'a2e',   width:16},{key:'a2a',width:14},
+      {key:'a3e',   width:16},{key:'a3a',width:14},
+      {key:'tote',  width:17},{key:'tota',width:15},
+      {key:'totv',  width:17},{key:'pct', width:12}
+    ];
+
+    wsTrend.mergeCells('A1:K1');
+    const ttitle=wsTrend.getCell('A1');
+    ttitle.value=`Weekly Trend — ${monthName} ${year}`;
+    ttitle.style=titleStyle();
+    wsTrend.getRow(1).height=22;
+    wsTrend.addRow([]);
+
+    const tHdr=wsTrend.addRow([
+      'Week',
+      'Arm 1 Expected','Arm 1 Actual',
+      'Arm 2 Expected','Arm 2 Actual',
+      'Arm 3 Expected','Arm 3 Actual',
+      'Total Expected','Total Actual','Total Variance','Variance %'
+    ]);
+    applyRow(tHdr, hdrStyle(), 11);
+    wsTrend.getRow(tHdr.number).height=20;
+
+    let grandE=0,grandA=0;
+    const armTE=[0,0,0],armTA=[0,0,0];
+    const armColors=[C.arm1,C.arm2,C.arm3];
+    WEEKS.forEach((w,i)=>{
+      const vals=[w];
+      let totE=0,totA=0;
+      ARMS.forEach((_,a)=>{
+        const d=getData(a,month,year);
+        const e=d.expected[i]||0,ac=d.actual[i]||0;
+        vals.push(e,ac); armTE[a]+=e; armTA[a]+=ac; totE+=e; totA+=ac;
+      });
+      grandE+=totE; grandA+=totA;
+      const diff=totA-totE;
+      vals.push(totE,totA,diff,totE?diff/totE:0);
+      const row=wsTrend.addRow(vals);
+      // style num cols
+      [2,3,4,5,6,7,8,9,10].forEach(c=>{row.getCell(c).numFmt='#,##0';row.getCell(c).alignment={horizontal:'right'};});
+      row.getCell(11).numFmt='0.0%'; row.getCell(11).alignment={horizontal:'right'};
+      // light bg per arm pair
+      [2,3].forEach(c=>row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+C.arm1}});
+      [4,5].forEach(c=>row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+C.arm2}});
+      [6,7].forEach(c=>row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+C.arm3}});
+      row.eachCell(cell=>{if(!cell.border)cell.border={bottom:{style:'thin',color:{argb:'FFEEEEEE'}}};});
+    });
+
+    // Total row
+    const grandDiff=grandA-grandE;
+    const tTotRow=wsTrend.addRow([
+      'TOTAL',
+      armTE[0],armTA[0],armTE[1],armTA[1],armTE[2],armTA[2],
+      grandE,grandA,grandDiff,grandE?grandDiff/grandE:0
+    ]);
+    applyRow(tTotRow, totalStyle(), 11);
+    [2,3,4,5,6,7,8,9,10].forEach(c=>{tTotRow.getCell(c).numFmt='#,##0';tTotRow.getCell(c).alignment={horizontal:'right'};});
+    tTotRow.getCell(11).numFmt='0.0%'; tTotRow.getCell(11).alignment={horizontal:'right'};
+    wsTrend.getRow(tTotRow.number).height=20;
+
+    // ── Embed the trend line chart image below the table ──
+    wsTrend.addRow([]);
+    const tChartTitleRow=wsTrend.addRow(['Weekly Trend Chart (Expected vs Actual)']);
+    tChartTitleRow.getCell(1).style=titleStyle();
+    wsTrend.getRow(tChartTitleRow.number).height=22;
+    // Image spans rows chartStart to chartStart+20, cols A to K
+    const tChartStartRow=tChartTitleRow.number+1;
+    addImage(wsTrend, wb, trendImg, 1, tChartStartRow, 11, tChartStartRow+22);
+    // Add blank rows to make space for image
+    for(let i=0;i<24;i++) wsTrend.addRow([]);
+
+    // ════════════════════════════════════════════
+    // SHEET 5: Monthly Summary (data + bar chart image)
+    // ════════════════════════════════════════════
+    const wsSum=wb.addWorksheet('Monthly Summary',{views:[{showGridLines:false}]});
+    wsSum.properties.defaultRowHeight=18;
+    wsSum.columns=[
+      {key:'arm',   width:20},
+      {key:'exp',   width:22},{key:'act',width:22},
+      {key:'var',   width:20},{key:'pct',width:14},
+      {key:'rate',  width:16},{key:'stat',width:20}
+    ];
+
+    wsSum.mergeCells('A1:G1');
+    const stitle=wsSum.getCell('A1');
+    stitle.value=`Monthly Summary — ${monthName} ${year}`;
+    stitle.style=titleStyle();
+    wsSum.getRow(1).height=22;
+    wsSum.addRow([]);
+
+    const sHdr=wsSum.addRow(['Business Arm','Total Expected (₦)','Total Actual (₦)','Net Variance (₦)','Variance %','Collection Rate','Status']);
+    applyRow(sHdr, hdrStyle(), 7);
+    wsSum.getRow(sHdr.number).height=20;
+
+    let allE=0,allA=0;
+    const armBgColors=[C.arm1,C.arm2,C.arm3];
+    ARMS.forEach((armName,a)=>{
+      const d=getData(a,month,year);
+      const e=d.expected.reduce((s,v)=>s+v,0),ac=d.actual.reduce((s,v)=>s+v,0),diff=ac-e;
+      const status=diff>=0?'On/Above Target':'Below Target';
+      const row=wsSum.addRow([armName,e,ac,diff,e?diff/e:0,e?ac/e:0,status]);
+      const bg=armBgColors[a];
+      row.getCell(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};
+      row.getCell(1).font={bold:true,size:10};
+      row.getCell(2).numFmt='#,##0'; row.getCell(2).alignment={horizontal:'right'};
+      row.getCell(3).numFmt='#,##0'; row.getCell(3).alignment={horizontal:'right'};
+      row.getCell(4).numFmt='#,##0'; row.getCell(4).alignment={horizontal:'right'};
+      row.getCell(5).numFmt='0.0%';  row.getCell(5).alignment={horizontal:'right'};
+      row.getCell(6).numFmt='0.0%';  row.getCell(6).alignment={horizontal:'right'};
+      row.getCell(7).alignment={horizontal:'center'};
+      row.getCell(7).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+statusBg(status)}};
+      row.eachCell(cell=>{if(!cell.border)cell.border={bottom:{style:'thin',color:{argb:'FFEEEEEE'}}};});
+      allE+=e; allA+=ac;
+    });
+
+    const allDiff=allA-allE;
+    const allStatus=allDiff>=0?'Surplus':'Deficit';
+    const sTotRow=wsSum.addRow(['ALL ARMS',allE,allA,allDiff,allE?allDiff/allE:0,allE?allA/allE:0,allStatus]);
+    applyRow(sTotRow, totalStyle(), 7);
+    sTotRow.getCell(2).numFmt='#,##0'; sTotRow.getCell(2).alignment={horizontal:'right'};
+    sTotRow.getCell(3).numFmt='#,##0'; sTotRow.getCell(3).alignment={horizontal:'right'};
+    sTotRow.getCell(4).numFmt='#,##0'; sTotRow.getCell(4).alignment={horizontal:'right'};
+    sTotRow.getCell(5).numFmt='0.0%';  sTotRow.getCell(5).alignment={horizontal:'right'};
+    sTotRow.getCell(6).numFmt='0.0%';  sTotRow.getCell(6).alignment={horizontal:'right'};
+    sTotRow.getCell(7).alignment={horizontal:'center'};
+    sTotRow.getCell(7).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+statusBg(allStatus)}};
+    wsSum.getRow(sTotRow.number).height=20;
+
+    // ── Embed the monthly summary bar chart image below the table ──
+    wsSum.addRow([]);
+    const sChartTitleRow=wsSum.addRow(['Monthly Summary Chart (Expected vs Actual by Arm)']);
+    sChartTitleRow.getCell(1).style=titleStyle();
+    wsSum.getRow(sChartTitleRow.number).height=22;
+    const sChartStartRow=sChartTitleRow.number+1;
+    addImage(wsSum, wb, summaryImg, 1, sChartStartRow, 7, sChartStartRow+22);
+    for(let i=0;i<24;i++) wsSum.addRow([]);
+
+    // ── Write file ──
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob   = new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const url    = URL.createObjectURL(blob);
+    const a      = document.createElement('a');
+    a.href=url; a.download=`Income_Variance_${monthName}_${year}.xlsx`;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+    toast('Excel downloaded — charts + data included ✓');
+
+  }).catch(err=>{
+    console.error(err);
+    toast('Export failed — check your connection.');
+  });
+}
+// ── Init ──
+document.getElementById('monthSel').value=new Date().getMonth();
+refresh();
+</script>
+</body>
+</html>
